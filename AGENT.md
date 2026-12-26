@@ -1,0 +1,9 @@
+- Implement the application in C++.
+- Support multiple platforms (Windows, Linux and macOS are the proposed targets);
+- Follow the [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html) and format code with the repository’s `.clang-format` file.
+- Place the opening brace of every function and method on its own line (Allman style), even for short definitions.
+- Use these naming conventions:
+  - Use `snake_case` for variables (e.g., `frame_count`).
+  - Use `camelCase` for functions and methods (e.g., `tryPop()`).
+  - Prefix non-static data members with `m_` (e.g., `m_capacity`) and static data members with `s_` (e.g., `s_instance_count`).Prefix global variables with `g_` (e.g., `g_frame_count`) and c_ for constant;
+- Keep the implementation and configuration minimal. Reuse existing libraries wherever possible.
