@@ -14,15 +14,21 @@ find_package(Threads REQUIRED)
 if(BUILD_TESTING)
   find_package(GTest REQUIRED)
 endif()
+include(cmake/FFmpeg.cmake)
 
 # Main application
-add_executable(OpenScreenShare src/main.cpp)
+add_executable(OpenScreenShare src/main.cpp src/ScreenCapture.cpp)
 target_include_directories(OpenScreenShare PRIVATE include)
+target_link_libraries(OpenScreenShare PRIVATE Threads::Threads FFmpeg::FFmpeg)
 
 # Examples
 add_executable(bounded_queue_example example/bounded_queue_test.cpp)
 target_include_directories(bounded_queue_example PRIVATE include)
 target_link_libraries(bounded_queue_example PRIVATE Threads::Threads)
+
+add_executable(screen_capture_example example/screen_capture_test.cpp src/ScreenCapture.cpp)
+target_include_directories(screen_capture_example PRIVATE include)
+target_link_libraries(screen_capture_example PRIVATE Threads::Threads FFmpeg::FFmpeg)
 
 # Tests
 if(BUILD_TESTING)
@@ -31,4 +37,11 @@ if(BUILD_TESTING)
   target_include_directories(bounded_queue_test PRIVATE include)
   target_link_libraries(bounded_queue_test PRIVATE Threads::Threads GTest::Main)
   add_test(NAME bounded_queue_test COMMAND bounded_queue_test)
+
+  add_executable(screen_capture_test tests/screen_capture_test.cpp src/ScreenCapture.cpp)
+  target_include_directories(screen_capture_test PRIVATE include)
+  target_compile_definitions(screen_capture_test PRIVATE OPEN_SCREEN_SHARE_CAPTURE_BACKEND="lavfi")
+  target_link_libraries(screen_capture_test PRIVATE Threads::Threads FFmpeg::FFmpeg GTest::Main)
+  add_test(NAME screen_capture_test COMMAND screen_capture_test)
+  set_tests_properties(screen_capture_test PROPERTIES TIMEOUT 20)
 endif()
