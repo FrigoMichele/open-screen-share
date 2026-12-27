@@ -1,5 +1,5 @@
 BasedOnStyle: Google
-BreakBeforeBraces: Custom
-BraceWrapping:
-  AfterFunction: true
+BreakBeforeBraces: Allman
+AllowShortEnumsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: None
+AllowShortLambdasOnASingleLine: None
