@@ -21,8 +21,6 @@ if(NOT FFMPEG_ROOT)
   elseif(APPLE)
     set(ffmpeg_platform --enable-indev=avfoundation)
   else()
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(XCB REQUIRED xcb)
     set(ffmpeg_platform --enable-indev=xcbgrab --enable-libxcb --enable-rpath)
   endif()
 

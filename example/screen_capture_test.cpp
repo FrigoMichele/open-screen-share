@@ -12,6 +12,7 @@ int main(int argc, char* argv[])
   if (argc != 2)
   {
     std::fprintf(stderr, "Usage: %s <screen_id>\n", argv[0]);
+    std::fprintf(stderr, "Run list_screens_example to see available IDs.\n");
     return 1;
   }
 

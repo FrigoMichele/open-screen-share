@@ -22,15 +22,27 @@ cmake --build build --config Release
 
 ### Screen capture
 
-`build/bin/screen_capture_example <screen_id>` prints metadata for ten raw
-frames without saving or transmitting them. Pass the FFmpeg input string
-unchanged, as you would for the YAML `screen_id` value:
+Run `build/bin/list_screens_example` to list capture sources without recording
+anything. Copy the first column (before the tab) into `screen_capture_example`
+as a single argument. For example, in PowerShell:
+
+```powershell
+.\build\bin\list_screens_example.exe
+.\build\bin\screen_capture_example.exe "desktop"
+```
+
+On Windows, `desktop` includes all monitors. For a single window, copy its
+`hwnd=...` ID while the window is open. On Linux, X11 screens may also span
+multiple monitors.
+
+`screen_capture_example` prints metadata for ten raw frames without saving or
+transmitting them. The same input strings work as YAML `screen_id` values:
 
 | Platform | Device | Example `screen_id` |
 | --- | --- | --- |
-| Windows | `gdigrab` | `desktop` or `title=Window Title` |
-| Linux (X11) | `x11grab` | `:0.0` or the value of `$DISPLAY` |
-| macOS | `avfoundation` | `1:none` if device 1 is the screen; check the device list first |
+| Windows | `gdigrab` | `desktop`, `hwnd=123456` or `title=Window Title` |
+| Linux (X11) | `x11grab` | `:0.0` |
+| macOS | `avfoundation` | `Capture screen 0:none` |
 
 `ScreenCapture capture(&queue)` binds the caller-owned queue without starting
 capture. Call `capture.initialize(screen_id)` to open the device and start the
