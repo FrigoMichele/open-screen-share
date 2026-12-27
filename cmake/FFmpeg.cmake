@@ -32,7 +32,7 @@ if(NOT FFMPEG_ROOT)
     INSTALL_DIR "${FFMPEG_ROOT}"
     CONFIGURE_COMMAND "${FFMPEG_SH}" <SOURCE_DIR>/configure --prefix=<INSTALL_DIR>
       --enable-shared --disable-static --disable-programs --disable-doc --disable-debug
-      --disable-everything --disable-x86asm --disable-swscale --disable-swresample
+      --disable-everything --disable-x86asm --enable-swscale --disable-swresample
       --enable-decoder=bmp,rawvideo,wrapped_avframe --enable-indev=lavfi
       --enable-filter=testsrc,setpts ${ffmpeg_platform}
     BUILD_COMMAND "${FFMPEG_MAKE}" -j4
@@ -55,7 +55,7 @@ if(TARGET ffmpeg)
 endif()
 target_include_directories(FFmpeg::FFmpeg INTERFACE "${FFMPEG_ROOT}/include")
 target_link_directories(FFmpeg::FFmpeg INTERFACE "${FFMPEG_ROOT}/lib")
-target_link_libraries(FFmpeg::FFmpeg INTERFACE avdevice avformat avcodec avutil)
+target_link_libraries(FFmpeg::FFmpeg INTERFACE avdevice avformat avcodec swscale avutil)
 
 if(MINGW)
   # Git Bash can put incompatible GCC threading runtimes first on PATH.

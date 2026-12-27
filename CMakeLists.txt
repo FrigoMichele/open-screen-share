@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(OpenScreenShare LANGUAGES CXX)
+project(OpenScreenShare LANGUAGES C CXX)
 
 option(BUILD_TESTING "Build GoogleTest executables" OFF)
 set(CMAKE_CXX_STANDARD 17)
@@ -19,11 +19,12 @@ if(BUILD_TESTING)
   find_package(GTest REQUIRED)
 endif()
 include(cmake/FFmpeg.cmake)
+include(cmake/OpenGL.cmake)
 
 # Main application
-add_executable(OpenScreenShare src/main.cpp src/ScreenCapture.cpp)
+add_executable(OpenScreenShare src/main.cpp src/ScreenCapture.cpp src/VideoRenderer.cpp)
 target_include_directories(OpenScreenShare PRIVATE include)
-target_link_libraries(OpenScreenShare PRIVATE Threads::Threads FFmpeg::FFmpeg)
+target_link_libraries(OpenScreenShare PRIVATE Threads::Threads FFmpeg::FFmpeg OpenGL::Loader)
 
 # Examples
 add_executable(bounded_queue_example example/bounded_queue_test.cpp)
@@ -43,6 +44,11 @@ add_executable(screen_capture_example example/screen_capture_test.cpp src/Screen
 target_include_directories(screen_capture_example PRIVATE include)
 target_link_libraries(screen_capture_example PRIVATE Threads::Threads FFmpeg::FFmpeg)
 
+add_executable(video_renderer_example example/video_renderer_test.cpp
+  src/ScreenCapture.cpp src/VideoRenderer.cpp)
+target_include_directories(video_renderer_example PRIVATE include)
+target_link_libraries(video_renderer_example PRIVATE Threads::Threads FFmpeg::FFmpeg OpenGL::Loader glfw)
+
 # Tests
 if(BUILD_TESTING)
   enable_testing()
@@ -57,4 +63,9 @@ if(BUILD_TESTING)
   target_link_libraries(screen_capture_test PRIVATE Threads::Threads FFmpeg::FFmpeg GTest::Main)
   add_test(NAME screen_capture_test COMMAND screen_capture_test)
   set_tests_properties(screen_capture_test PROPERTIES TIMEOUT 20)
+
+  add_executable(video_renderer_test tests/video_renderer_test.cpp src/VideoRenderer.cpp)
+  target_include_directories(video_renderer_test PRIVATE include)
+  target_link_libraries(video_renderer_test PRIVATE Threads::Threads FFmpeg::FFmpeg OpenGL::Loader glfw GTest::Main)
+  add_test(NAME video_renderer_test COMMAND video_renderer_test)
 endif()

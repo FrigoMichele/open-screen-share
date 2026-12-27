@@ -7,8 +7,12 @@
 #### Dependencies
 
 - CMake 3.16 or newer
-- A C++17 compiler with thread support, such as GCC, Clang, or MSVC
+- C and C++17 compilers with thread support, such as GCC, Clang, or MSVC
 - A build tool such as Make, Ninja, or MSBuild
+- Python 3.7+ to generate GLAD from the bundled OpenGL specification
+- OpenGL 3.3 core and development files (on Linux also install X11/XCB headers and `pkg-config`)
+- A POSIX shell and GNU Make to build FFmpeg (MSYS2 on Windows), or configure with
+  `-DFFMPEG_ROOT=/path/to/ffmpeg` for a shared FFmpeg 8 installation with `libswscale`
 - GoogleTest (only if `BUILD_TESTING=ON`)
 
 #### Build commands
@@ -16,6 +20,7 @@
 From the repository root, run:
 
 ```sh
+git -c core.autocrlf=false submodule update --init --recursive
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
@@ -49,3 +54,24 @@ capture. Call `capture.initialize(screen_id)` to open the device and start the
 worker. It returns `false` if startup fails. Keep the queue alive until
 `capture.dispose()` returns or the capture object is destroyed. Popped frames
 retain their own buffers, PTS and time base.
+
+### Video rendering
+
+Use the same `screen_id` to preview a local capture in a GLFW window. For
+example, choose a window from the list and replace `123456` with its handle:
+
+```powershell
+.\build\bin\list_screens_example.exe
+.\build\bin\video_renderer_example.exe "hwnd=123456"
+```
+
+Press **Esc** or close the preview to stop. The example uses raw capture frames
+in place of decoder output; it does not transmit or save video.
+
+The main thread handles GLFW window events. A dedicated render thread makes
+the OpenGL context current, calls `VideoRenderer::initialize()`, and swaps
+buffers only when `update()` draws a frame. It destroys the renderer before
+releasing the context. The main thread joins it before destroying the window.
+
+The OpenGL tests use a hidden window and skip when a display or OpenGL 3.3
+context is unavailable.

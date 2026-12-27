@@ -32,7 +32,8 @@ Implement each component as a modular, independently testable class.
 
 - **Structure:** `VideoRenderer` implements the disposable interface and is the sole consumer of the decoded-frame queue.
 - **Input:** Pass `QueueOutput<FramePtr>&` to the constructor. The caller owns the queue and must keep it alive until `dispose()` returns.
+- **Initialization:** Call `bool initialize()` on the rendering thread with the OpenGL context current. No frames are consumed until initialization succeeds.
 - **Update:** `bool update()` calls `tryPop()` once. Return `false` without rendering if the queue is empty. Otherwise, render the oldest decoded `AVFrame` and return `true`.
 - **Ownership:** Take ownership of the popped `FramePtr` and release it after uploading the frame to OpenGL.
 - **Update:** Read the frame’s `width`, `height`, and `format`. Upload pixel data to OpenGL as texture, print tecture over two triangular mesh (rectangular shape).
-- **Threading:** The caller owns the window and OpenGL context, makes the context current on the rendering thread, and presents the frame only when `update()` renders one. Create, use, and destroy the renderer on that thread.
+- **Threading:** The caller owns the window and OpenGL context. Keep window events on the main thread. On a dedicated render thread, make the context current, create and initialize the renderer, and present only when `update()` returns `true`. Destroy the renderer before detaching the context and join the thread before destroying the window.
