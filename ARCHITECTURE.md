@@ -22,8 +22,8 @@ Implement each component as a modular, independently testable class.
 ## Screen capture requirements
 
 - **Structure:** `ScreenCapture` implements the disposable interface and is the sole producer for the raw-frame queue.
-- **Input:** Pass the YAML `screen_id` value to the constructor as an FFmpeg input string. Open it with the platform’s `libavdevice` capture backend.
-- **Output:** Pass `QueueInput<FramePtr>&` to the constructor. The caller owns the queue and must keep it alive until `dispose()` returns.
+- **Output:** Pass `QueueInput<FramePtr>* const` to the constructor. The pointer is fixed, but the queue remains writable. The caller owns the queue and must keep it alive until `dispose()` returns.
+- **Input:** Pass the YAML `screen_id` string unchanged to `initialize(screen_id)`. This opens the platform’s `libavdevice` capture backend and starts capture, returning `false` on startup failure.
 - **Threading:** `ScreenCapture` owns a dedicated capture thread that calls `update()` in a loop.
 - **Update:** Each successful `update()` captures one uncompressed `AVFrame`, preserves its timestamp, and pushes it to the raw-frame queue. Leave encoding to screen compression.
 - **Ownership:** Define `FramePtr` as a `std::unique_ptr` to `AVFrame` with a deleter that calls `av_frame_free()`. Call `push(std::move(frame))` for each frame without copying pixel data. Let the queue handle overflow.
