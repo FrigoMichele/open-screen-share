@@ -1,101 +1,11 @@
 #include <GLFW/glfw3.h>
 #include <glad/glad.h>
 
-#include <atomic>
-#include <chrono>
 #include <cstdio>
-#include <thread>
 
 #include "BoundedQueue.h"
 #include "ScreenCapture.h"
 #include "VideoRenderer.h"
-
-namespace
-{
-
-// Publish both dimensions together when the main thread processes a resize.
-struct FramebufferSize
-{
-  int m_width;
-  int m_height;
-};
-
-// GLFW restricts framebuffer size queries to the main thread.
-FramebufferSize framebufferSize(GLFWwindow* window)
-{
-  FramebufferSize size{};
-  glfwGetFramebufferSize(window, &size.m_width, &size.m_height);
-  return size;
-}
-
-// Run the entire renderer lifetime with the context current on this thread.
-bool render(GLFWwindow* window,
-            open_screen_share::QueueOutput<open_screen_share::FramePtr>& queue,
-            const std::atomic<FramebufferSize>& size,
-            const std::atomic<bool>& stop)
-{
-  open_screen_share::VideoRenderer renderer(queue);
-  if (!renderer.initialize())
-  {
-    return false;
-  }
-  glfwSwapInterval(1);
-  while (!stop.load())
-  {
-    const auto viewport = size.load();
-    if (viewport.m_width && viewport.m_height)
-    {
-      glViewport(0, 0, viewport.m_width, viewport.m_height);
-      if (renderer.update())
-      {
-        glfwSwapBuffers(window);
-        continue;
-      }
-    }
-    // Avoid spinning while minimized or waiting for the next decoded frame.
-    std::this_thread::sleep_for(std::chrono::milliseconds(2));
-  }
-  return true;
-}
-
-// Stand in for a decoder with raw frames from the selected local screen.
-bool preview(GLFWwindow* window, const char* screen_id)
-{
-  open_screen_share::BoundedQueue<open_screen_share::FramePtr> queue(3);
-  open_screen_share::ScreenCapture capture(&queue);
-  if (!capture.initialize(screen_id))
-  {
-    return false;
-  }
-
-  // Only the render thread binds the context. Wake the main thread on failure.
-  std::atomic<FramebufferSize> size{framebufferSize(window)};
-  std::atomic<bool> stop{false};
-  bool success = false;
-  std::thread render_thread(
-      [&]
-      {
-        glfwMakeContextCurrent(window);
-        success = glfwGetCurrentContext() == window &&
-                  render(window, queue, size, stop);
-        glfwMakeContextCurrent(nullptr);
-        stop.store(true);
-        glfwPostEmptyEvent();
-      });
-
-  // Process window events on the main thread and join before teardown.
-  while (!stop.load() && !glfwWindowShouldClose(window) &&
-         glfwGetKey(window, GLFW_KEY_ESCAPE) != GLFW_PRESS)
-  {
-    glfwWaitEvents();
-    size.store(framebufferSize(window));
-  }
-  stop.store(true);
-  render_thread.join();
-  return success;
-}
-
-}  // namespace
 
 int main(int argc, char* argv[])
 {
@@ -117,8 +27,7 @@ int main(int argc, char* argv[])
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-  GLFWwindow* window =
-      glfwCreateWindow(960, 540, "OpenScreenShare preview", nullptr, nullptr);
+  GLFWwindow* window = glfwCreateWindow(960, 540, "OpenScreenShare preview", nullptr, nullptr);
   if (!window)
   {
     std::fprintf(stderr, "Unable to create an OpenGL 3.3 window\n");
@@ -126,9 +35,45 @@ int main(int argc, char* argv[])
     return 1;
   }
 
-  // Keep the window alive until the render thread has detached the context.
-  const bool success = preview(window, argv[1]);
+  // Keep the OpenGL context and window events on the main thread.
+  glfwMakeContextCurrent(window);
+  open_screen_share::BoundedQueue<open_screen_share::FramePtr> queue(3);
+  open_screen_share::ScreenCapture capture(&queue);
+  open_screen_share::VideoRenderer renderer(queue);
+  if (glfwGetCurrentContext() != window || !renderer.initialize() ||
+      !capture.initialize(argv[1]))
+  {
+    renderer.dispose();
+    glfwDestroyWindow(window);
+    glfwTerminate();
+    return 1;
+  }
+
+  // Draw each available frame at the current framebuffer size.
+  glfwSwapInterval(1);
+  while (!glfwWindowShouldClose(window) &&
+         glfwGetKey(window, GLFW_KEY_ESCAPE) != GLFW_PRESS)
+  {
+    int width, height;
+    glfwGetFramebufferSize(window, &width, &height);
+    if (width && height)
+    {
+      glViewport(0, 0, width, height);
+      if (renderer.update())
+      {
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+        continue;
+      }
+    }
+    // Avoid spinning while minimized or waiting for the next frame.
+    glfwWaitEventsTimeout(0.002);
+  }
+
+  // Release GL resources before destroying the context.
+  renderer.dispose();
+  capture.dispose();
   glfwDestroyWindow(window);
   glfwTerminate();
-  return success ? 0 : 1;
+  return 0;
 }

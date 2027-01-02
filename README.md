@@ -68,10 +68,9 @@ example, choose a window from the list and replace `123456` with its handle:
 Press **Esc** or close the preview to stop. The example uses raw capture frames
 in place of decoder output; it does not transmit or save video.
 
-The main thread handles GLFW window events. A dedicated render thread makes
-the OpenGL context current, calls `VideoRenderer::initialize()`, and swaps
-buffers only when `update()` draws a frame. It destroys the renderer before
-releasing the context. The main thread joins it before destroying the window.
+The main thread calls `glfwMakeContextCurrent(window)` before `initialize()`.
+`VideoRenderer` draws into that OpenGL context without the need to pass a window handle by argument.
+The example calls `glfwSwapBuffers(window)` only when `update()` draws a frame.
 
 The OpenGL tests use a hidden window and skip when a display or OpenGL 3.3
 context is unavailable.

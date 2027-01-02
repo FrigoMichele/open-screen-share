@@ -36,4 +36,4 @@ Implement each component as a modular, independently testable class.
 - **Update:** `bool update()` calls `tryPop()` once. Return `false` without rendering if the queue is empty. Otherwise, render the oldest decoded `AVFrame` and return `true`.
 - **Ownership:** Take ownership of the popped `FramePtr` and release it after uploading the frame to OpenGL.
 - **Update:** Read the frame’s `width`, `height`, and `format`. Upload pixel data to OpenGL as texture, print tecture over two triangular mesh (rectangular shape).
-- **Threading:** The caller owns the window and OpenGL context. Keep window events on the main thread. On a dedicated render thread, make the context current, create and initialize the renderer, and present only when `update()` returns `true`. Destroy the renderer before detaching the context and join the thread before destroying the window.
+- **OpenGL context:** `VideoRenderer` uses the calling thread’s current context, not a window handle. Keep that context current through `dispose()`. The caller presents the frame only when `update()` returns `true`.
